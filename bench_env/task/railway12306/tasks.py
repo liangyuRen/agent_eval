@@ -697,3 +697,247 @@ class QueryFastestTrainDetails(AnswerTask):
              ("到达时间", "arriveTime", match_time)],
             str(input.answer or ""),
         )
+
+
+# ═════════════════════════════════════════════════════════════════════
+# Extended navigation + extraction tasks (v0.2)
+# ═════════════════════════════════════════════════════════════════════
+
+class CheckMemberLevel(CriteriaTask):
+    """查看会员等级"""
+
+    apps = ["railway12306"]
+    templates = ["看看我的12306会员等级是什么", "帮我看一下12306会员等级"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my"]]
+    criteria = {}
+    answer = ".user.memberLevel"
+    answer_fields = [{"type": "text", "label": "会员等级", "hint": "如：二星会员"}]
+
+
+class CheckMemberPoints(CriteriaTask):
+    """查看会员积分"""
+
+    apps = ["railway12306"]
+    templates = ["看看我的12306会员积分有多少", "帮我看一下12306积分"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my"]]
+    criteria = {}
+    answer = ".user.points"
+    answer_fields = [{"type": "number", "label": "积分"}]
+
+
+class CheckAccountUsername(CriteriaTask):
+    """查看用户名"""
+
+    apps = ["railway12306"]
+    templates = ["看看我的12306用户名是什么", "帮我查一下12306用户名"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.account"]]
+    criteria = {}
+    answer = ".account.personalInfo.username"
+    answer_fields = [{"type": "text", "label": "用户名", "hint": "如：xuan123"}]
+
+
+class CheckAccountPhone(CriteriaTask):
+    """查看绑定手机号"""
+
+    apps = ["railway12306"]
+    templates = ["看看我的12306绑定的手机号是什么", "帮我查一下12306绑定的手机号"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.account"]]
+    criteria = {}
+    answer = ".account.phone.number"
+    answer_fields = [{"type": "text", "label": "手机号", "hint": "如：138****8520"}]
+
+
+class CheckAccountEmail(CriteriaTask):
+    """查看绑定邮箱"""
+
+    apps = ["railway12306"]
+    templates = ["看看我的12306绑定的邮箱是什么", "帮我查一下12306绑定的邮箱地址"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.account"]]
+    criteria = {}
+    answer = ".account.email.address"
+    answer_fields = [{"type": "text", "label": "邮箱", "hint": "如：zhang@example.com"}]
+
+
+class CheckNotificationCount(CriteriaTask):
+    """查看通知数量"""
+
+    apps = ["railway12306"]
+    templates = ["看看12306里有多少条通知消息", "帮我看看12306有几条通知"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.notifications"]]
+    criteria = {}
+    answer = (".notifications", len)
+    answer_fields = [{"type": "number", "label": "通知数量"}]
+
+
+class CheckFontSize(CriteriaTask):
+    """查看字体大小设置"""
+
+    apps = ["railway12306"]
+    templates = ["看看12306当前的字体大小设置是什么", "帮我查一下12306字体大小"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.settings", "settings.fontSize"]]
+    criteria = {}
+    answer = ".settings.fontSize"
+    answer_fields = [{"type": "choice", "label": "字体大小", "options": ["small", "medium", "large"]}]
+
+
+class CheckVersion(CriteriaTask):
+    """查看版本设置"""
+
+    apps = ["railway12306"]
+    templates = ["看看12306当前的版本设置是什么", "帮我查一下12306版本"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.settings", "settings.versionSwitch"]]
+    criteria = {}
+    answer = ".settings.version"
+    answer_fields = [{"type": "choice", "label": "版本", "options": ["standard", "elder"]}]
+
+
+class CheckFingerprint(CriteriaTask):
+    """查看指纹设置"""
+
+    apps = ["railway12306"]
+    templates = ["看看12306是否开启了指纹登录", "帮我查一下12306指纹设置"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.settings", "settings.fingerprint"]]
+    criteria = {}
+    answer = ".settings.fingerprint"
+    answer_fields = [{"type": "choice", "label": "指纹登录", "options": ["已开启", "未开启"]}]
+
+
+class CheckNotificationSettings(CriteriaTask):
+    """查看通知设置"""
+
+    apps = ["railway12306"]
+    templates = ["看看12306的通知设置是怎样的", "帮我查一下12306通知设置"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.my", "my.settings", "settings.notificationSettings"]]
+    criteria = {}
+    answer = ".settings.notificationEnabled"
+    answer_fields = [{"type": "choice", "label": "通知开关", "options": ["已开启", "未开启"]}]
+
+
+class OpenMyTickets(CriteriaTask):
+    """打开我的车票页"""
+
+    apps = ["railway12306"]
+    templates = ["打开12306的我的车票页面"]
+    scope = "S1"; objective = "operate"; composition = "atomic"
+    difficulty = "L1"
+    capabilities = ["nav"]
+    optimal_paths = [["tab.orders", "orders.myTickets"]]
+    criteria = {"route": "/my-tickets"}
+
+
+class OpenStationBoard(CriteriaTask):
+    """打开车站大屏"""
+
+    apps = ["railway12306"]
+    templates = ["打开12306的车站大屏页面"]
+    scope = "S1"; objective = "operate"; composition = "atomic"
+    difficulty = "L2"
+    capabilities = ["nav"]
+    optimal_paths = [["service.stationBoard"]]
+    criteria = {"route": "/station-board"}
+
+
+class OpenTimetable(CriteriaTask):
+    """打开时刻表"""
+
+    apps = ["railway12306"]
+    templates = ["打开12306的列车时刻表页面"]
+    scope = "S1"; objective = "operate"; composition = "atomic"
+    difficulty = "L1"
+    capabilities = ["nav"]
+    optimal_paths = [["service.timetable"]]
+    criteria = {"route": "/timetable"}
+
+
+class OpenBusTicket(CriteriaTask):
+    """打开汽车票"""
+
+    apps = ["railway12306"]
+    templates = ["打开12306的汽车票页面"]
+    scope = "S1"; objective = "operate"; composition = "atomic"
+    difficulty = "L2"
+    capabilities = ["nav"]
+    optimal_paths = [["service.busTicket"]]
+    criteria = {"route": "/bus-ticket"}
+
+
+class OpenAirRail(CriteriaTask):
+    """打开空铁联运"""
+
+    apps = ["railway12306"]
+    templates = ["打开12306的空铁联运页面"]
+    scope = "S1"; objective = "operate"; composition = "atomic"
+    difficulty = "L2"
+    capabilities = ["nav"]
+    optimal_paths = [["service.airRail"]]
+    criteria = {"route": "/air-rail"}
+
+
+class OpenSpecialPassenger(CriteriaTask):
+    """打开重点旅客"""
+
+    apps = ["railway12306"]
+    templates = ["打开12306的重点旅客预约页面"]
+    scope = "S1"; objective = "operate"; composition = "atomic"
+    difficulty = "L2"
+    capabilities = ["nav"]
+    optimal_paths = [["service.specialPassenger"]]
+    criteria = {"route": "/special-passenger"}
+
+
+class CheckInvoiceHeadersEmpty(CriteriaTask):
+    """查看发票抬头是否为空"""
+
+    apps = ["railway12306"]
+    templates = ["看看12306里有没有添加过发票抬头"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.orders", "orders.invoice", "invoice.invoiceHeaders"]]
+    criteria = {}
+    answer = (".invoiceHeaders", len)
+    answer_fields = [{"type": "number", "label": "发票抬头数量"}]
+
+
+class CheckInvoiceEmailEmpty(CriteriaTask):
+    """查看发票邮箱"""
+
+    apps = ["railway12306"]
+    templates = ["看看12306里设置的发票接收邮箱是什么"]
+    scope = "S1"; objective = "hybrid"; composition = "sequential"
+    difficulty = "L2"
+    capabilities = ["nav", "extract"]
+    optimal_paths = [["tab.orders", "orders.invoice", "invoice.emailSettings"]]
+    criteria = {}
+    answer = ".invoiceEmail"
+    answer_fields = [{"type": "text", "label": "发票邮箱", "hint": "如：example@mail.com"}]
