@@ -186,6 +186,21 @@ class GenericAgentV2(BaseAgent):
                         return s[start : i + 1]
         return None
 
+    @staticmethod
+    def _repair_json(text: str) -> str:
+        """Repair common JSON formatting errors from LLM outputs."""
+        # Fix missing commas in arrays: [175 208] -> [175, 208]
+        text = re.sub(
+            r'\[(\-?\d+(?:\.\d+)?)\s+(\-?\d+(?:\.\d+)?)\]', r'[\1, \2]', text,
+        )
+        text = re.sub(
+            r'\[(\-?\d+(?:\.\d+)?)\s+(\-?\d+(?:\.\d+)?)\s+(\-?\d+(?:\.\d+)?)\]',
+            r'[\1, \2, \3]', text,
+        )
+        # Fix missing commas between string elements: ["a" "b"] -> ["a", "b"]
+        text = re.sub(r'"\s+"', '", "', text)
+        return text
+
     def _parse_llm_output(self, response_text: str) -> tuple[str, dict[str, Any]]:
         """
         解析 LLM 输出为 (thought, action_dict)。
@@ -206,15 +221,29 @@ class GenericAgentV2(BaseAgent):
         
         # 解析 answer 中的 JSON
         parsed: Any = None
+        candidates = [answer_content]
         try:
             parsed = json.loads(answer_content)
         except Exception:
             extracted = self._extract_first_json(answer_content)
             if extracted:
+                candidates.append(extracted)
                 try:
                     parsed = json.loads(extracted)
                 except Exception:
                     pass
+
+        # 如果直接解析失败，尝试修复常见 JSON 格式错误后重试
+        if not isinstance(parsed, dict):
+            for candidate in candidates:
+                repaired = self._repair_json(candidate)
+                if repaired != candidate:
+                    try:
+                        parsed = json.loads(repaired)
+                        if isinstance(parsed, dict):
+                            break
+                    except Exception:
+                        pass
 
         if not isinstance(parsed, dict):
             return think_content, {"_error": "invalid_json", "raw": raw}
