@@ -46,7 +46,7 @@ export const AllAppsPage: React.FC = () => {
       {sections.map(section => (
         <div key={section.title} className="mx-3 mt-3 bg-app-surface rounded-xl px-4 py-3">
           <span className="text-base font-medium text-gray-900">{section.title}</span>
-          <ServiceGrid items={section.items} columns={5} onItemClick={handleItemClick} />
+          <ServiceGrid items={section.items} columns={5} onItemClick={handleItemClick} triggerMap={ALL_APPS_NAV_MAP} />
         </div>
       ))}
 

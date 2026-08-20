@@ -20,6 +20,10 @@ interface SwipeableServiceGridProps {
   rowsPerPage?: number;
   onItemClick?: (id: string) => void;
   onOverscrollNavigate?: () => void;
+  /** item ID → transition ID mapping for data-trigger attributes */
+  triggerMap?: Record<string, string>;
+  /** data-trigger ID for the overscroll panel */
+  overscrollTriggerId?: string;
 }
 
 export const SwipeableServiceGrid: React.FC<SwipeableServiceGridProps> = ({
@@ -28,6 +32,8 @@ export const SwipeableServiceGrid: React.FC<SwipeableServiceGridProps> = ({
   rowsPerPage = 3,
   onItemClick,
   onOverscrollNavigate,
+  triggerMap,
+  overscrollTriggerId,
 }) => {
   const locale = useLocale();
   const s = useRailwayStrings();
@@ -105,6 +111,7 @@ export const SwipeableServiceGrid: React.FC<SwipeableServiceGridProps> = ({
                     key={item.id}
                     className="flex flex-col items-center gap-1 relative active:opacity-70 h-[72px] pt-[15px]"
                     onClick={() => onItemClick?.(item.id)}
+                    {...(triggerMap?.[item.id] ? { 'data-trigger': triggerMap[item.id], 'data-trigger-type': 'tap' } : {})}
                   >
                     {tag && (
                       <span className="absolute -top-1 right-0 text-[8px] text-white bg-red-500 rounded-full px-1 leading-tight z-10">
@@ -134,6 +141,7 @@ export const SwipeableServiceGrid: React.FC<SwipeableServiceGridProps> = ({
           <div
             className="flex-shrink-0 w-[40%] snap-start flex items-center justify-center py-3"
             onClick={onOverscrollNavigate}
+            {...(overscrollTriggerId ? { 'data-trigger': overscrollTriggerId, 'data-trigger-type': 'tap' } : {})}
           >
             <div className="flex flex-col items-center gap-1 text-gray-400">
               {(locale === 'en' ? ['S', 'W', 'I', 'P', 'E'] : ['松', '开', '跳', '转']).map((char) => (

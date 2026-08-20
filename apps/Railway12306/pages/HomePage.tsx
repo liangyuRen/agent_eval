@@ -268,6 +268,8 @@ export const HomePage: React.FC = () => {
           rowsPerPage={3}
           onItemClick={handleServiceClick}
           onOverscrollNavigate={() => go('home.allApps')}
+          triggerMap={SERVICE_NAV_MAP}
+          overscrollTriggerId="home.allApps"
         />
       </div>
 

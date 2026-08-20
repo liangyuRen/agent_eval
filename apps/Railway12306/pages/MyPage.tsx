@@ -146,7 +146,7 @@ export const MyPage: React.FC = () => {
         <div className="border-b border-gray-100 pb-2 mb-3">
           <span className="text-base font-medium text-gray-900">{s.my_travel_guide_title}</span>
         </div>
-        <ServiceGrid items={travelGuide} columns={4} onItemClick={handleNav(GUIDE_NAV_MAP)} />
+        <ServiceGrid items={travelGuide} columns={4} onItemClick={handleNav(GUIDE_NAV_MAP)} triggerMap={GUIDE_NAV_MAP} />
       </div>
 
       {/* 常用功能 */}
@@ -154,7 +154,7 @@ export const MyPage: React.FC = () => {
         <div className="border-b border-gray-100 pb-2 mb-3">
           <span className="text-base font-medium text-gray-900">{s.my_common_features_title}</span>
         </div>
-        <ServiceGrid items={[...commonFunctions, { id: 'invoice', name: s.service_invoice, icon: 'Receipt', color: '#3B99FC' }]} columns={4} onItemClick={handleNav(FUNC_NAV_MAP)} />
+        <ServiceGrid items={[...commonFunctions, { id: 'invoice', name: s.service_invoice, icon: 'Receipt', color: '#3B99FC' }]} columns={4} onItemClick={handleNav(FUNC_NAV_MAP)} triggerMap={FUNC_NAV_MAP} />
       </div>
 
       {/* 温馨服务 */}
@@ -170,6 +170,7 @@ export const MyPage: React.FC = () => {
                 key={item.id}
                 className="flex flex-col items-center gap-1.5 active:opacity-70"
                 onClick={() => handleNav(WARM_NAV_MAP)(item.id)}
+                {...(WARM_NAV_MAP[item.id] ? { 'data-trigger': WARM_NAV_MAP[item.id], 'data-trigger-type': 'tap' } : {})}
               >
                 <Icon size={24} className="text-gray-500" />
                 <span className="text-xs text-gray-700 text-center">{localizeRailwayItemName(item.id, item.name, s)}</span>
