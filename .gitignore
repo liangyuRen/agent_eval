@@ -79,3 +79,9 @@ mobilegym-rl/eval_results/
 mobilegym-rl/.rllm_local/
 mobilegym-rl/.pytest_cache/
 mobilegym-rl/**/*.egg-info/
+# Explorer / synthesis pipeline outputs (large generated artifacts)
+/explorer_output/
+/synthesis_output/
+
+# Data release tarballs (distributed separately, not in git)
+/*.tar.gz
