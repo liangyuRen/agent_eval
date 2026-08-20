@@ -287,6 +287,11 @@ def create_parser() -> argparse.ArgumentParser:
         type=str,
         help="VLM API key for judge (default: same as --model-api-key)",
     )
+    p.add_argument(
+        "--dataset-mode",
+        action="store_true",
+        help="Save per-step state JSON + dataset_entry.json for agent training datasets",
+    )
 
     return p
 

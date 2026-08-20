@@ -254,6 +254,8 @@ class Controller:
                     extra_meta={"agent": agent.name, "max_steps": max_steps},
                     trial_id=trial_id,
                 )
+                # Dataset mode: save step 0 (initial state before any action)
+                episode.save_initial_obs(initial_obs)
 
             logger.info(f"Instruction: {task.description}")
             agent.reset(task.description)
@@ -322,6 +324,17 @@ class Controller:
                     done, stop_reason = True, "FORMAT_ERROR"
                     break
                 obs, done, stop_reason = result.observation, result.done, result.stop_reason
+
+                # Dataset mode: enrich observation with state after each step.
+                # The env.step() returns obs without state for performance;
+                # we fetch it here so the recorder can save per-step state JSON.
+                if recorder and getattr(recorder, "dataset_mode", False):
+                    try:
+                        state = await env.get_state()
+                        from dataclasses import replace as dc_replace
+                        obs = dc_replace(obs, state=state)
+                    except Exception as e:
+                        logger.debug(f"Failed to fetch state for dataset: {e}")
 
                 # INFO 处理
                 if action.is_info and not done:
@@ -656,6 +669,9 @@ class BaseRunner(ABC):
         
         try:
             if episode:
+                # Dataset mode: attach judge result to episode before finish
+                if judge and hasattr(episode, "set_judge_result"):
+                    episode.set_judge_result(judge.to_dict())
                 episode.finish(result.to_dict())
             elif recorder:
                 recorder.record_result(result.to_dict())

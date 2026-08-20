@@ -322,6 +322,7 @@ class TrajectoryStep:
     screenshot_annotated: Optional[str]
     model_response_path: Optional[str]
     model_prompt_path: Optional[str] = None  # 完整的 prompt 文件路径
+    state_json: Optional[str] = None  # state 快照文件名 (dataset mode)
 
 
 # ==================== EpisodeRecorder ====================
@@ -346,6 +347,10 @@ class EpisodeRecorder:
         self._episode_dir = episode_dir
         self._steps: list[TrajectoryStep] = []
         self._start_time = datetime.now()
+        self._dataset_mode = getattr(run_recorder, "dataset_mode", False)
+        self._init_screenshot: Optional[str] = None
+        self._init_state_json: Optional[str] = None
+        self._judge_result: Optional[dict[str, Any]] = None
 
     def record_step(
         self,
@@ -415,6 +420,19 @@ class EpisodeRecorder:
                 ann_name = f"step_{step_idx:03d}_annot.jpg"
                 (self._episode_dir / ann_name).write_bytes(ann_bytes)
 
+        # Dataset mode: save state JSON per step
+        state_name: Optional[str] = None
+        if self._dataset_mode and self._episode_dir:
+            try:
+                state = getattr(obs, "state", None)
+                if state:
+                    state_name = f"step_{step_idx:03d}.json"
+                    (self._episode_dir / state_name).write_text(
+                        _safe_json_dump(state), encoding="utf-8"
+                    )
+            except Exception as e:
+                logger.debug(f"Failed to save step state: {e}")
+
         rec = TrajectoryStep(
             step=step_idx,
             route=dict(route or {}),
@@ -427,6 +445,7 @@ class EpisodeRecorder:
             screenshot_annotated=ann_name,
             model_response_path=resp_path,
             model_prompt_path=prompt_path,
+            state_json=state_name,
         )
         self._steps.append(rec)
         # 不再每步都写，改为 finish 时一次性写入
@@ -443,6 +462,7 @@ class EpisodeRecorder:
                 "screenshot_annotated": s.screenshot_annotated,
                 "model_response_path": s.model_response_path,
                 "model_prompt_path": s.model_prompt_path,
+                "state_json": s.state_json,
             }
             for s in self._steps
         ]
@@ -506,12 +526,85 @@ class EpisodeRecorder:
         """完成 episode 并记录结果"""
         # 一次性写入轨迹
         self._flush_trajectory()
-        
+
+        # Dataset mode: write self-contained dataset entry
+        if self._dataset_mode:
+            self._write_dataset_entry(result)
+
         end_time = datetime.now()
         result["start_time"] = self._start_time.isoformat()
         result["end_time"] = end_time.isoformat()
         self._run_recorder._record_result(result)
         self._steps.clear()
+
+    def save_initial_obs(self, obs: "Observation") -> None:
+        """Save step 0 (initial state before any agent action) in dataset mode."""
+        if not self._dataset_mode or self._episode_dir is None:
+            return
+
+        try:
+            img_bytes = obs.get_screenshot_bytes()
+            if img_bytes:
+                shot_name = "step_000.jpg"
+                (self._episode_dir / shot_name).write_bytes(img_bytes)
+                self._init_screenshot = shot_name
+        except Exception as e:
+            logger.debug(f"Failed to save initial screenshot: {e}")
+
+        try:
+            state = getattr(obs, "state", None)
+            if state:
+                state_name = "step_000.json"
+                (self._episode_dir / state_name).write_text(
+                    _safe_json_dump(state), encoding="utf-8"
+                )
+                self._init_state_json = state_name
+        except Exception as e:
+            logger.debug(f"Failed to save initial state: {e}")
+
+    def set_judge_result(self, judge: dict[str, Any]) -> None:
+        """Store judge result for dataset entry export."""
+        self._judge_result = judge
+
+    def _write_dataset_entry(self, result: dict[str, Any]) -> None:
+        """Write a self-contained dataset_entry.json for agent training."""
+        if self._episode_dir is None:
+            return
+
+        judge = result.get("judge") or {}
+        execution = result.get("execution") or {}
+
+        entry: dict[str, Any] = {
+            "task_id": result.get("id", self.task_id),
+            "instruction": result.get("task_name", self.task_name),
+            "difficulty": result.get("difficulty", ""),
+            "capabilities": result.get("capabilities", []),
+            "suite": result.get("suite", ""),
+            "agent_answer": execution.get("agent_answer"),
+            "stop_reason": execution.get("stop_reason"),
+            "is_success": result.get("is_success", False),
+            "progress": result.get("progress", 0.0),
+            "judge": judge,
+            "init_screenshot": self._init_screenshot,
+            "init_state": self._init_state_json,
+            "steps": [
+                {
+                    "step": s.step,
+                    "route": s.route,
+                    "action_type": s.action_type if isinstance(s.action_type, str) else str(s.action_type),
+                    "action_data": s.action_data,
+                    "thought": s.thought,
+                    "screenshot": s.screenshot,
+                    "screenshot_annotated": s.screenshot_annotated,
+                    "state_json": s.state_json,
+                }
+                for s in self._steps
+            ],
+        }
+
+        (self._episode_dir / "dataset_entry.json").write_text(
+            _safe_json_dump(entry), encoding="utf-8"
+        )
 
 
 # ==================== RunRecorder ====================
@@ -543,6 +636,7 @@ class RunRecorder:
         screenshot_scale: float = 1.0,  # JPEG 已足够小，默认保留原始分辨率
         fixed_run_dir: str | Path | None = None,
         trajectory_dir_override: str | Path | None = None,
+        dataset_mode: bool = False,
     ):
         self.runs_root = Path(runs_root).expanduser().resolve()
         self.fixed_run_dir = Path(fixed_run_dir).expanduser().resolve() if fixed_run_dir else None
@@ -560,6 +654,7 @@ class RunRecorder:
         self.save_model_response = save_model_response
         self.save_screenshots = save_screenshots
         self.screenshot_scale = screenshot_scale
+        self.dataset_mode = dataset_mode
 
         self._run_dir: Optional[Path] = None
         self._trajectory_dir: Optional[Path] = None

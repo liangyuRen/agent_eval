@@ -95,6 +95,7 @@ class RunnerConfig:
     
     # Output
     runs_dir: Path = Path("runs")
+    dataset_mode: bool = False  # save per-step state JSON + dataset_entry.json
     # Internal: bypasses runs_dir auto-allocation so MultiProcessRunner can pin
     # each shard's recorder to runs/<run>/shards/pNN. Stripped from to_dict()
     # to keep meta.json portable across rerun/resume.
@@ -271,6 +272,7 @@ class RunnerConfig:
             eval_mode=get("eval_mode", "grounded"),
             
             runs_dir=Path(get("runs_dir") or "runs"),
+            dataset_mode=get("dataset_mode", False),
             no_save_trajectory=get("no_save_trajectory", False),
             screenshot_scale=get("screenshot_scale", 0.3),
 

@@ -148,6 +148,7 @@ def create_recorder(config: ConfigType) -> Any:
     no_save = getattr(config, "no_save_trajectory", False)
     coord_space = getattr(config, "coord_space", "norm_0_1000")
     scale = getattr(config, "screenshot_scale", 0.3)
+    dataset_mode = getattr(config, "dataset_mode", False)
     fixed_run_dir = getattr(config, "run_dir", None)
     trajectory_dir_override = getattr(config, "trajectory_dir", None)
 
@@ -156,6 +157,7 @@ def create_recorder(config: ConfigType) -> Any:
         save_trajectory=not no_save,
         coord_space=coord_space,
         screenshot_scale=scale,
+        dataset_mode=dataset_mode,
         fixed_run_dir=fixed_run_dir,
         trajectory_dir_override=trajectory_dir_override,
     )
