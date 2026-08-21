@@ -85,3 +85,7 @@ mobilegym-rl/**/*.egg-info/
 
 # Data release tarballs (distributed separately, not in git)
 /*.tar.gz
+
+# dataset_eval runtime artifacts (HF zip caches, generated reports)
+dataset_eval/reports*/
+dataset_eval/__pycache__/
