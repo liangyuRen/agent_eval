@@ -145,13 +145,18 @@ def check_csr(traj: Trajectory) -> dict:
         chosen = _norm_seat(selected.get("seatType"))
         if chosen in e["seat_chain"]:
             add("selected seat is one of the instructed seats", True, f"seatType={chosen}")
-            if chosen != e["seat_chain"][0]:
-                # fallback taken: first choice must have been unavailable
-                lpt = (last_state or {}).get("lastPickedTrain") or {}
-                seats = {s.get("type"): s.get("count") for s in (lpt.get("seats") or [])}
-                first = e["seat_chain"][0]
-                add(f"fallback justified: {first} sold out", seats.get(first) == 0,
-                    f"{first} count={seats.get(first)}")
+            lpt = (last_state or {}).get("lastPickedTrain") or {}
+            seats = {s.get("type"): s.get("count") for s in (lpt.get("seats") or [])}
+            pos = e["seat_chain"].index(chosen)
+            if pos > 0:
+                # every skipped tier must have been unavailable
+                skipped = e["seat_chain"][:pos]
+                bad_tier = next((s for s in skipped if seats.get(s, -1) != 0), None)
+                add(f"fallback justified: {skipped} all sold out", bad_tier is None,
+                    f"counts={{{', '.join(f'{s}:{seats.get(s)}' for s in skipped)}}}")
+            if seats:
+                add(f"chosen seat {chosen} actually available", seats.get(chosen, 0) > 0,
+                    f"count={seats.get(chosen)}")
         else:
             add("selected seat is one of the instructed seats", False,
                 f"seatType={chosen}, chain={e['seat_chain']}")
